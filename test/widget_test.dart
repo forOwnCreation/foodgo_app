@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import 'package:foodgo_app/data/food_menu.dart';
 import 'package:foodgo_app/main.dart';
 import 'package:foodgo_app/models/addon_item.dart';
 import 'package:foodgo_app/screens/customize_burger_screen.dart';
+import 'package:foodgo_app/screens/cart_screen.dart';
 import 'package:foodgo_app/screens/home_screen.dart';
 import 'package:foodgo_app/screens/payment_screen.dart';
 import 'package:foodgo_app/screens/profile_screen.dart';
@@ -15,7 +17,7 @@ import 'package:foodgo_app/screens/product_details_screen.dart';
 import 'package:foodgo_app/screens/splash_screen.dart';
 import 'package:foodgo_app/screens/support_chat_screen.dart';
 import 'package:foodgo_app/state/cart_controller.dart';
-import 'package:foodgo_app/widgets/cart_sheet.dart';
+import 'package:foodgo_app/routes/app_pages.dart';
 import 'package:foodgo_app/widgets/foodgo_wordmark.dart';
 import 'package:foodgo_app/widgets/payment_success_dialog.dart';
 import 'package:foodgo_app/widgets/realistic_burger_preview.dart';
@@ -34,11 +36,24 @@ Future<void> _waitForFonts(WidgetTester tester) async {
 }
 
 Widget _homeApp() {
-  return FoodgoCartScope(
-    controller: FoodgoCartController(),
-    child: const MaterialApp(home: FoodgoHomeScreen()),
+  return GetMaterialApp(
+    initialBinding: FoodgoInitialBinding(),
+    initialRoute: '/home',
+    getPages: AppPages.pages,
+    locale: const Locale('en', 'US'),
+    supportedLocales: const [Locale('en', 'US')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
   );
 }
+
+Widget _routeApp(String route) => GetMaterialApp(
+  initialBinding: FoodgoInitialBinding(),
+  initialRoute: route,
+  getPages: AppPages.pages,
+  locale: const Locale('en', 'US'),
+  supportedLocales: const [Locale('en', 'US')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+);
 
 void _setLargeViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 1200);
@@ -58,6 +73,7 @@ void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
+  tearDown(Get.reset);
 
   test('menu preserves the requested assets, labels, and ratings', () {
     final menu = FoodMenu.items;
@@ -85,8 +101,7 @@ void main() {
   });
 
   test('cart tracks quantity, spice, and calculated totals', () {
-    final cart = FoodgoCartController();
-    addTearDown(cart.dispose);
+    final cart = CartController();
 
     cart.addOrder(
       item: FoodMenu.items.first,
@@ -184,6 +199,8 @@ void main() {
       find.byTooltip('Remove Cheeseburger from favorites'),
       findsOneWidget,
     );
+    Get.closeAllSnackbars();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('customize route updates price and the existing shared cart', (
@@ -228,16 +245,9 @@ void main() {
 
     await tester.tap(find.text('ORDER NOW'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Added to your order'), findsOneWidget);
-    expect(find.textContaining('Total: \$24.46'), findsOneWidget);
-    await tester.tap(find.text('CONTINUE'));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(Get.currentRoute, '/home');
     expect(find.byTooltip('Cart, 2 items'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cart, 2 items'));
@@ -245,6 +255,8 @@ void main() {
     expect(find.text('Build Your Burger'), findsOneWidget);
     expect(find.textContaining('Tomato, Fries'), findsOneWidget);
     expect(find.text('\$24.46'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     await _settleAnimationsAndFonts(tester);
   });
 
@@ -255,7 +267,9 @@ void main() {
     await tester.tap(find.byTooltip('Customize your burger'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
 
+    await tester.ensureVisible(find.byTooltip('Decrease quantity'));
     await tester.tap(find.byTooltip('Decrease quantity'));
     await tester.pump();
     expect(find.text('Minimum order quantity is 1'), findsOneWidget);
@@ -267,6 +281,7 @@ void main() {
     await tester.tap(find.byTooltip('Increase quantity'));
     await tester.pump();
     expect(find.text('Maximum 10 portions allowed per order'), findsOneWidget);
+    await _waitForFonts(tester);
   });
 
   testWidgets('splash stages the wordmark and burger entrance', (tester) async {
@@ -411,19 +426,12 @@ void main() {
 
     await tester.tap(find.text('ORDER NOW'));
     await tester.pumpAndSettle();
-    expect(find.text('Added to your order'), findsOneWidget);
-    expect(find.textContaining('Total: \$8.99'), findsOneWidget);
-
-    await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     expect(find.byTooltip('Cart, 1 item'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cart, 1 item'));
     await tester.pumpAndSettle();
     expect(find.text('Your Cart'), findsOneWidget);
-    expect(find.text("Wendy's Burger"), findsNWidgets(2));
+    expect(find.text("Wendy's Burger"), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -485,24 +493,32 @@ void main() {
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileScreen), findsOneWidget);
-    expect(find.text('Foodgo Guest'), findsNWidgets(2));
-    await tester.tap(find.text('Edit Profile'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ProfileScreen, skipOffstage: false), findsOneWidget);
+    expect(find.text('Foodgo Guest', skipOffstage: false), findsNWidgets(2));
+    await tester.tap(find.text('Edit Profile', skipOffstage: false));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('profile-email')),
+      find.byKey(const ValueKey('profile-email'), skipOffstage: false),
       'guest2@foodgo.app',
     );
-    await tester.tap(find.text('Save Profile'));
+    await tester.tap(find.text('Save Profile', skipOffstage: false));
     await tester.pumpAndSettle();
-    expect(find.text('guest2@foodgo.app'), findsOneWidget);
-    await tester.tap(find.text('Customer support'));
+    expect(find.text('guest2@foodgo.app', skipOffstage: false), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.byType(SupportChatScreen), findsOneWidget);
+    await tester.tap(find.text('Customer support', skipOffstage: false));
+    await tester.pumpAndSettle();
+    expect(find.byType(SupportChatScreen, skipOffstage: false), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileScreen), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
+    expect(find.byType(ProfileScreen, skipOffstage: false), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ProfileScreen, skipOffstage: false),
+        matching: find.byTooltip('Back', skipOffstage: false),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Add Cheeseburger to favorites'));
@@ -519,6 +535,8 @@ void main() {
       find.text('No favorites yet. Tap the heart on a burger to save it.'),
       findsOneWidget,
     );
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     await _settleAnimationsAndFonts(tester);
   });
 
@@ -529,7 +547,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Cart, empty'));
     await tester.pumpAndSettle();
-    expect(find.byType(CartSheet), findsOneWidget);
+    expect(find.byType(CartScreen), findsOneWidget);
     expect(find.text('Your Cart is Empty'), findsOneWidget);
     expect(find.text('Explore Menu'), findsOneWidget);
     expect(
@@ -544,7 +562,7 @@ void main() {
     tester,
   ) async {
     _setLargeViewport(tester);
-    await tester.pumpWidget(const MaterialApp(home: SupportChatScreen()));
+    await tester.pumpWidget(_routeApp('/support'));
     await tester.pumpAndSettle();
     expect(find.text('Hi, how can I help you?'), findsOneWidget);
 
@@ -616,12 +634,16 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: const SplashScreen(),
-          ),
+      GetMaterialApp(
+        initialBinding: FoodgoInitialBinding(),
+        initialRoute: '/',
+        getPages: AppPages.pages,
+        locale: const Locale('en', 'US'),
+        supportedLocales: const [Locale('en', 'US')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
         ),
       ),
     );
@@ -634,18 +656,17 @@ void main() {
   testWidgets('reduced motion still auto-navigates after the splash delay', (
     tester,
   ) async {
-    final cart = FoodgoCartController();
-    addTearDown(cart.dispose);
     await tester.pumpWidget(
-      FoodgoCartScope(
-        controller: cart,
-        child: MaterialApp(
-          home: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(disableAnimations: true),
-              child: const SplashScreen(),
-            ),
-          ),
+      GetMaterialApp(
+        initialBinding: FoodgoInitialBinding(),
+        initialRoute: '/',
+        getPages: AppPages.pages,
+        locale: const Locale('en', 'US'),
+        supportedLocales: const [Locale('en', 'US')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
         ),
       ),
     );

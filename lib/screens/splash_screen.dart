@@ -1,12 +1,12 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
+import '../controllers/splash_controller.dart';
 import '../widgets/foodgo_wordmark.dart';
 import '../widgets/splash_burgers_widget.dart';
-import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -32,13 +32,12 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<Offset> _smallBurgerOffset;
   late final Animation<double> _smallBurgerOpacity;
   late final Animation<double> _smallBurgerScale;
-  Timer? _navigationTimer;
   bool _reduceMotion = false;
-  bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
+    Get.find<SplashController>();
     // The timeline stages the wordmark, shimmer, burgers, and idle drift.
     // Separate ambient motion keeps the gradient and glows breathing throughout.
     _sequence = AnimationController(duration: _sequenceDuration, vsync: this);
@@ -98,41 +97,6 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _sequence.forward();
-    // Keep navigation independent of motion so it still occurs for reduced motion.
-    _navigationTimer = Timer(_sequenceDuration, _navigateToHome);
-  }
-
-  void _navigateToHome() {
-    if (!mounted || _hasNavigated) {
-      return;
-    }
-    _hasNavigated = true;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final transition = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 600);
-
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const FoodgoHomeScreen(),
-        transitionDuration: transition,
-        reverseTransitionDuration: transition,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeInOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.97, end: 1).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
-    );
   }
 
   @override
@@ -148,7 +112,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
     _sequence.dispose();
     _ambient.dispose();
     super.dispose();

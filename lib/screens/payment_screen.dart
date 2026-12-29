@@ -1,225 +1,210 @@
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
+import '../controllers/payment_controller.dart';
 import '../data/food_menu.dart';
 import '../models/food_item.dart';
-import '../state/cart_controller.dart';
 import '../widgets/payment_success_dialog.dart';
-import 'product_details_screen.dart';
 
-class PaymentScreen extends StatefulWidget {
+class PaymentScreen extends GetView<PaymentController> {
   const PaymentScreen({super.key});
 
-  @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
-}
-
-class _PaymentScreenState extends State<PaymentScreen> {
-  int _selectedMethod = 0;
-  bool _saveCard = true;
-  bool _paying = false;
-
-  static const _deliveryFee = 1.50;
-
-  double _taxFor(double subtotal) =>
-      double.parse((subtotal * 0.05).toStringAsFixed(2));
-
   Future<void> _searchMenu() async {
-    final selected = await showModalBottomSheet<FoodItem>(
-      context: context,
+    final selected = await Get.bottomSheet<FoodItem>(
+      const Material(color: Colors.white, child: _PaymentSearchSheet()),
       isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => const _PaymentSearchSheet(),
+      useRootNavigator: true,
     );
-    if (!mounted || selected == null) {
+    if (selected == null) {
       return;
     }
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => ProductDetailsScreen(item: selected),
-      ),
-    );
+    Get.toNamed<void>('/details', arguments: selected);
   }
 
-  Future<void> _payNow() async {
-    if (_paying) {
+  Future<void> _payNow(BuildContext context) async {
+    if (controller.paying.value) {
       return;
     }
-    final cart = FoodgoCartScope.of(context);
-    if (cart.items.isEmpty) {
+    if (controller.cart.items.isEmpty) {
       return;
     }
-    setState(() => _paying = true);
-    final navigator = Navigator.of(context);
+    controller.beginPayment();
     await PaymentSuccessDialog.show(
       context,
       onGoBack: () {
-        cart.clear();
-        navigator.popUntil(
-          (route) => route.settings.name == '/home' || route.isFirst,
-        );
+        controller.cart.clear();
+        Get.offAllNamed<void>('/home');
       },
     );
-    if (mounted) {
-      setState(() => _paying = false);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cart = FoodgoCartScope.of(context);
-    final subtotal = cart.totalPrice;
-    final tax = _taxFor(subtotal);
-    final total = subtotal + tax + (subtotal == 0 ? 0 : _deliveryFee);
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
+    return Obx(() {
+      final subtotal = controller.subtotal;
+      final tax = controller.tax;
+      final total = controller.total;
+      final hasItems = controller.cart.items.isNotEmpty;
+      return Scaffold(
         backgroundColor: Colors.white,
-        foregroundColor: AppColors.primaryText,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text(
-          'Payment',
-          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Search menu',
-            onPressed: _searchMenu,
-            icon: const Icon(Icons.search_rounded),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.primaryText,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: Get.back,
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: cart.items.isEmpty
-          ? const _EmptyPayment()
-          : SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _sectionTitle('Order summary'),
-                    const SizedBox(height: 8),
-                    _SummaryRow(label: 'Order', amount: _formatPrice(subtotal)),
-                    _SummaryRow(label: 'Taxes', amount: _formatPrice(tax)),
-                    const _SummaryRow(label: 'Delivery fees', amount: '\$1.50'),
-                    const Divider(height: 24),
-                    _SummaryRow(
-                      label: 'Total',
-                      amount: _formatPrice(total),
-                      emphasized: true,
-                    ),
-                    const SizedBox(height: 8),
-                    const _SummaryRow(
-                      label: 'Estimated delivery time',
-                      amount: '15 - 30mins',
-                      compact: true,
-                    ),
-                    const SizedBox(height: 26),
-                    _sectionTitle('Payment methods'),
-                    const SizedBox(height: 12),
-                    _PaymentMethodCard(
-                      selected: _selectedMethod == 0,
-                      isCredit: true,
-                      onTap: () => setState(() => _selectedMethod = 0),
-                    ),
-                    const SizedBox(height: 10),
-                    _PaymentMethodCard(
-                      selected: _selectedMethod == 1,
-                      isCredit: false,
-                      onTap: () => setState(() => _selectedMethod = 1),
-                    ),
-                    const SizedBox(height: 6),
-                    CheckboxListTile(
-                      value: _saveCard,
-                      onChanged: (value) =>
-                          setState(() => _saveCard = value ?? false),
-                      contentPadding: EdgeInsets.zero,
-                      activeColor: AppColors.vibrantRed,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text(
-                        'Save card details for future payments',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      dense: true,
-                    ),
-                  ],
-                ),
-              ),
+          title: Text(
+            'Payment',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
-      bottomNavigationBar: cart.items.isEmpty
-          ? null
-          : SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 16,
-                      offset: Offset(0, -5),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'Total price',
-                            style: TextStyle(
-                              color: AppColors.secondaryText,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            _formatPrice(total),
-                            style: GoogleFonts.poppins(
-                              color: AppColors.primaryText,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Search menu',
+              onPressed: _searchMenu,
+              icon: const Icon(Icons.search_rounded),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: !hasItems
+            ? const _EmptyPayment()
+            : SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _sectionTitle('Order summary'),
+                      const SizedBox(height: 8),
+                      _SummaryRow(
+                        label: 'Order',
+                        amount: _formatPrice(subtotal),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    SizedBox(
-                      width: 150,
-                      height: 50,
-                      child: FilledButton(
-                        onPressed: _paying ? null : _payNow,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.darkButton,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
+                      _SummaryRow(label: 'Taxes', amount: _formatPrice(tax)),
+                      const _SummaryRow(
+                        label: 'Delivery fees',
+                        amount: '\$1.50',
+                      ),
+                      const Divider(height: 24),
+                      _SummaryRow(
+                        label: 'Total',
+                        amount: _formatPrice(total),
+                        emphasized: true,
+                      ),
+                      const SizedBox(height: 8),
+                      const _SummaryRow(
+                        label: 'Estimated delivery time',
+                        amount: '15 - 30mins',
+                        compact: true,
+                      ),
+                      const SizedBox(height: 26),
+                      _sectionTitle('Payment methods'),
+                      const SizedBox(height: 12),
+                      _PaymentMethodCard(
+                        selected: controller.selectedMethod.value == 0,
+                        isCredit: true,
+                        onTap: () => controller.selectMethod(0),
+                      ),
+                      const SizedBox(height: 10),
+                      _PaymentMethodCard(
+                        selected: controller.selectedMethod.value == 1,
+                        isCredit: false,
+                        onTap: () => controller.selectMethod(1),
+                      ),
+                      const SizedBox(height: 6),
+                      CheckboxListTile(
+                        value: controller.saveCard.value,
+                        onChanged: controller.toggleSaveCard,
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: AppColors.vibrantRed,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text(
+                          'Save card details for future payments',
+                          style: TextStyle(fontSize: 12),
                         ),
-                        child: _paying
-                            ? const Text('Processing...')
-                            : const Text('Pay Now'),
+                        dense: true,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-    );
+        bottomNavigationBar: !hasItems
+            ? null
+            : SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 16,
+                        offset: Offset(0, -5),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Total price',
+                              style: TextStyle(
+                                color: AppColors.secondaryText,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              _formatPrice(total),
+                              style: GoogleFonts.poppins(
+                                color: AppColors.primaryText,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      SizedBox(
+                        width: 150,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: controller.paying.value
+                              ? null
+                              : () => _payNow(context),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.darkButton,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          child: controller.paying.value
+                              ? const Text('Processing...')
+                              : const Text('Pay Now'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      );
+    });
   }
 
   Widget _sectionTitle(String title) => Text(
@@ -526,7 +511,7 @@ class _PaymentSearchSheetState extends State<_PaymentSearchSheet> {
                     title: Text(item.subtitle),
                     subtitle: Text(item.title),
                     trailing: Text(_formatPrice(item.price)),
-                    onTap: () => Navigator.of(context).pop(item),
+                    onTap: () => Get.back<FoodItem>(result: item),
                   );
                 },
               ),

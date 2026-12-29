@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:get/get.dart';
 
 import '../models/addon_item.dart';
 import '../models/food_item.dart';
 
-@immutable
 class CartLineItem {
   CartLineItem({
     required this.item,
@@ -22,25 +21,18 @@ class CartLineItem {
 
   double get totalPrice => unitPrice * quantity;
 
-  String get spiceLabel {
-    if (spiceLevel < 0.34) {
-      return 'Mild';
-    }
-    if (spiceLevel < 0.67) {
-      return 'Medium';
-    }
-    return 'Hot';
-  }
+  String get spiceLabel => switch (spiceLevel) {
+    < 0.34 => 'Mild',
+    < 0.67 => 'Medium',
+    _ => 'Hot',
+  };
 }
 
-class FoodgoCartController extends ChangeNotifier {
-  final List<CartLineItem> _items = [];
+class CartController extends GetxController {
+  final RxList<CartLineItem> _items = <CartLineItem>[].obs;
 
   List<CartLineItem> get items => List.unmodifiable(_items);
-
   int get itemCount => _items.fold(0, (count, order) => count + order.quantity);
-
-  // Calculate the badge and checkout total from line-item quantities.
   double get totalPrice =>
       _items.fold(0, (total, order) => total + order.totalPrice);
 
@@ -56,7 +48,6 @@ class FoodgoCartController extends ChangeNotifier {
     if (spiceLevel < 0 || spiceLevel > 1) {
       throw RangeError.range(spiceLevel, 0, 1, 'spiceLevel');
     }
-
     _items.add(
       CartLineItem(
         item: item,
@@ -65,15 +56,7 @@ class FoodgoCartController extends ChangeNotifier {
         addons: addons,
       ),
     );
-    notifyListeners();
-  }
-
-  void removeOrderAt(int index) {
-    if (index < 0 || index >= _items.length) {
-      return;
-    }
-    _items.removeAt(index);
-    notifyListeners();
+    update();
   }
 
   void updateQuantity(int index, int quantity) {
@@ -90,30 +73,19 @@ class FoodgoCartController extends ChangeNotifier {
       spiceLevel: order.spiceLevel,
       addons: order.addons,
     );
-    notifyListeners();
+    update();
+  }
+
+  void removeOrderAt(int index) {
+    if (index < 0 || index >= _items.length) {
+      return;
+    }
+    _items.removeAt(index);
+    update();
   }
 
   void clear() {
-    if (_items.isEmpty) {
-      return;
-    }
     _items.clear();
-    notifyListeners();
-  }
-}
-
-class FoodgoCartScope extends InheritedNotifier<FoodgoCartController> {
-  const FoodgoCartScope({
-    super.key,
-    required FoodgoCartController controller,
-    required super.child,
-  }) : super(notifier: controller);
-
-  static FoodgoCartController of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<FoodgoCartScope>();
-    if (scope == null || scope.notifier == null) {
-      throw FlutterError('FoodgoCartScope is missing above this context.');
-    }
-    return scope.notifier!;
+    update();
   }
 }
