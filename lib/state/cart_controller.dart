@@ -1,20 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/addon_item.dart';
 import '../models/food_item.dart';
 
 @immutable
 class CartLineItem {
-  const CartLineItem({
+  CartLineItem({
     required this.item,
     required this.quantity,
     required this.spiceLevel,
-  });
+    List<AddonItem> addons = const [],
+  }) : addons = List.unmodifiable(addons);
 
   final FoodItem item;
   final int quantity;
   final double spiceLevel;
+  final List<AddonItem> addons;
 
-  double get totalPrice => item.price * quantity;
+  double get unitPrice =>
+      item.price + addons.fold(0, (total, addon) => total + addon.price);
+
+  double get totalPrice => unitPrice * quantity;
 
   String get spiceLabel {
     if (spiceLevel < 0.34) {
@@ -42,6 +48,7 @@ class FoodgoCartController extends ChangeNotifier {
     required FoodItem item,
     required int quantity,
     required double spiceLevel,
+    List<AddonItem> addons = const [],
   }) {
     if (quantity < 1 || quantity > 10) {
       throw RangeError.range(quantity, 1, 10, 'quantity');
@@ -51,7 +58,12 @@ class FoodgoCartController extends ChangeNotifier {
     }
 
     _items.add(
-      CartLineItem(item: item, quantity: quantity, spiceLevel: spiceLevel),
+      CartLineItem(
+        item: item,
+        quantity: quantity,
+        spiceLevel: spiceLevel,
+        addons: addons,
+      ),
     );
     notifyListeners();
   }

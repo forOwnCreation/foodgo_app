@@ -23,21 +23,28 @@ class CustomBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomAppBar(
-      height: 70,
-      color: AppColors.vibrantRed,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            _navButton(0),
-            _navButton(1),
-            const SizedBox(width: 56),
-            _navButton(2),
-            _navButton(3),
-          ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(24),
+      ),
+      // The wide circular notch reserves space for the centered add button.
+      child: BottomAppBar(
+        height: 76,
+        color: AppColors.vibrantRed,
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 10,
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              _navButton(0),
+              _navButton(1),
+              const SizedBox(width: 72),
+              _navButton(2),
+              _navButton(3),
+            ],
+          ),
         ),
       ),
     );
@@ -57,13 +64,26 @@ class CustomBottomNav extends StatelessWidget {
         tooltip: semanticLabel,
         onPressed: () => onSelected(index),
         style: IconButton.styleFrom(
-          backgroundColor: selected
-              ? const Color(0x33FFFFFF)
-              : Colors.transparent,
+          backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           shape: const CircleBorder(),
+          padding: EdgeInsets.zero,
         ),
-        icon: index == 2 ? _cartIcon(item.icon) : Icon(item.icon),
+        icon: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            index == 2 ? _cartIcon(item.icon) : Icon(item.icon),
+            const SizedBox(height: 4),
+            Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(
+                color: selected ? Colors.white : Colors.transparent,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
