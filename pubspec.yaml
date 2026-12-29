@@ -59,7 +59,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Bundle all Foodgo artwork and Lobster so the app works offline.
+  # Bundle Foodgo artwork and licensed display/text fonts for offline use.
   assets:
     - assets/images/splash1.png
     - assets/images/splash2.png
@@ -69,6 +69,11 @@ flutter:
     - assets/images/burger4.png
     - assets/fonts/Lobster-Regular.ttf
     - assets/fonts/OFL-Lobster.txt
+    - assets/fonts/Poppins-Regular.ttf
+    - assets/fonts/Poppins-Medium.ttf
+    - assets/fonts/Poppins-SemiBold.ttf
+    - assets/fonts/Poppins-Bold.ttf
+    - assets/fonts/OFL-Poppins.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

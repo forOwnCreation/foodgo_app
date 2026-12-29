@@ -2,11 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:foodgo_app/data/food_menu.dart';
 import 'package:foodgo_app/main.dart';
 import 'package:foodgo_app/screens/home_screen.dart';
+import 'package:foodgo_app/screens/product_details_screen.dart';
 import 'package:foodgo_app/screens/splash_screen.dart';
-import 'package:foodgo_app/widgets/splash_burgers_widget.dart';
+import 'package:foodgo_app/state/cart_controller.dart';
 import 'package:foodgo_app/widgets/foodgo_wordmark.dart';
+import 'package:foodgo_app/widgets/splash_burgers_widget.dart';
 
 Future<void> _settleAnimationsAndFonts(WidgetTester tester) async {
   await tester.pumpAndSettle();
@@ -16,14 +19,35 @@ Future<void> _settleAnimationsAndFonts(WidgetTester tester) async {
   await tester.pump();
 }
 
+Widget _homeApp() {
+  return FoodgoCartScope(
+    controller: FoodgoCartController(),
+    child: const MaterialApp(home: FoodgoHomeScreen()),
+  );
+}
+
+void _setLargeViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _openFirstProduct(WidgetTester tester) async {
+  await tester.pumpWidget(_homeApp());
+  await _settleAnimationsAndFonts(tester);
+  await tester.tap(find.byKey(const ValueKey('burger1')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  test('home menu preserves the supplied asset order and item data', () {
-    final menu = FoodgoHomeScreen.menuItems;
-    expect(menu.map((item) => item.imageAsset).toList(), [
+  test('menu preserves the requested assets, labels, and ratings', () {
+    final menu = FoodMenu.items;
+    expect(menu.map((item) => item.imagePath).toList(), [
       'assets/images/burger1.png',
       'assets/images/burger2.png',
       'assets/images/burger3.png',
@@ -42,6 +66,33 @@ void main() {
       'Fried Chicken Burger',
     ]);
     expect(menu.map((item) => item.rating).toList(), [4.9, 4.8, 4.6, 4.5]);
+    expect(
+      menu.every((item) => !item.description.toLowerCase().contains('beef')),
+      isTrue,
+    );
+    expect(menu.every((item) => item.price > 0 && item.prepTime > 0), isTrue);
+  });
+
+  test('cart tracks quantity, spice, and calculated totals', () {
+    final cart = FoodgoCartController();
+    addTearDown(cart.dispose);
+
+    cart.addOrder(item: FoodMenu.items.first, quantity: 2, spiceLevel: 0.8);
+
+    expect(cart.itemCount, 2);
+    expect(cart.totalPrice, 17.98);
+    expect(cart.items.single.spiceLabel, 'Hot');
+    expect(
+      () => cart.addOrder(
+        item: FoodMenu.items.first,
+        quantity: 11,
+        spiceLevel: 0.5,
+      ),
+      throwsRangeError,
+    );
+    cart.removeOrderAt(0);
+    expect(cart.itemCount, 0);
+    expect(cart.totalPrice, 0);
   });
 
   testWidgets('Foodgo opens on the splash with the supplied burger art', (
@@ -68,12 +119,8 @@ void main() {
   testWidgets('home lists the supplied burgers and toggles favorites', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(900, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const MaterialApp(home: FoodgoHomeScreen()));
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
     await _settleAnimationsAndFonts(tester);
 
     expect(find.text('Order your favourite burger'), findsOneWidget);
@@ -90,48 +137,208 @@ void main() {
     );
   });
 
-  testWidgets('home search, rating filter, and categories refine burgers', (
+  testWidgets('home search and rating/category filters refine burgers', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(900, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const MaterialApp(home: FoodgoHomeScreen()));
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
     await _settleAnimationsAndFonts(tester);
 
     await tester.enterText(find.byType(TextField), 'Fried Chicken');
     await tester.pumpAndSettle();
     expect(find.text('Fried Chicken Burger'), findsOneWidget);
-    expect(find.text('Wendy\'s Burger'), findsNothing);
+    expect(find.text("Wendy's Burger"), findsNothing);
 
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Show top rated'));
+    await tester.tap(find.byTooltip('Filter burgers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.text('APPLY FILTERS'));
     await tester.pumpAndSettle();
     expect(find.text('Top rated burgers'), findsOneWidget);
     expect(find.text('Chicken Burger'), findsNothing);
     expect(find.text('Fried Chicken Burger'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Beef'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Classic'));
     await tester.pumpAndSettle();
     expect(find.text('Cheeseburger'), findsOneWidget);
     expect(find.text('Hamburger'), findsNothing);
+    await _settleAnimationsAndFonts(tester);
   });
 
-  testWidgets('home content fits a narrow phone viewport', (tester) async {
+  testWidgets('tune filter can limit the menu by price', (tester) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await _settleAnimationsAndFonts(tester);
+
+    await tester.tap(find.byTooltip('Filter burgers'));
+    await tester.pumpAndSettle();
+    final priceSlider = tester.getRect(find.byType(Slider).last);
+    await tester.tapAt(Offset(priceSlider.left + 20, priceSlider.center.dy));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('APPLY FILTERS'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Veggie Burger'), findsOneWidget);
+    expect(find.text("Wendy's Burger"), findsNothing);
+    expect(find.text('Chicken Burger'), findsNothing);
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('home and product details fit a narrow phone viewport', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: FoodgoHomeScreen()));
+    await tester.pumpWidget(_homeApp());
     await _settleAnimationsAndFonts(tester);
-
     expect(find.byType(GridView), findsOneWidget);
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('burger1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('details shows a Hero, prep time, spice, and price', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await _openFirstProduct(tester);
+
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    expect(find.text("Wendy's Burger"), findsOneWidget);
+    expect(find.text('15 min'), findsOneWidget);
+    expect(find.text('Spicy level'), findsOneWidget);
+    expect(find.text('\$8.99'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == 'assets/images/burger1.png',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RegExp('beef', caseSensitive: false)),
+      findsNothing,
+    );
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('portion limits display the requested validation messages', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await _openFirstProduct(tester);
+
+    await tester.tap(find.byTooltip('Decrease quantity'));
+    await tester.pumpAndSettle();
+    expect(find.text('Minimum order quantity is 1'), findsOneWidget);
+
+    for (var index = 0; index < 9; index++) {
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('10'), findsOneWidget);
+    expect(find.text('\$89.90'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maximum 10 portions allowed per order'), findsOneWidget);
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('ordering updates the cart, badge, and checkout total', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await _openFirstProduct(tester);
+
+    await tester.tap(find.text('ORDER NOW'));
+    await tester.pumpAndSettle();
+    expect(find.text('Added to your order'), findsOneWidget);
+    expect(find.textContaining('Total: \$8.99'), findsOneWidget);
+
+    await tester.tap(find.text('CONTINUE'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Cart, 1 item'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cart, 1 item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart'), findsOneWidget);
+    expect(find.text("Wendy's Burger"), findsNWidgets(2));
+    expect(find.text('\$8.99'), findsNWidgets(2));
+    expect(find.text('Total'), findsOneWidget);
+
+    await tester.tap(find.text('CHECKOUT'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm checkout'), findsOneWidget);
+    await tester.tap(find.text('PLACE ORDER'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order confirmed · \$8.99'), findsOneWidget);
+    expect(find.byTooltip('Cart, empty'), findsOneWidget);
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('profile, quick add, and favorites navigation work', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await _settleAnimationsAndFonts(tester);
+
+    await tester.tap(find.byTooltip('Quick add burger'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quick add'), findsOneWidget);
+    await tester.tap(find.text('ADD TO CART · \$8.99'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Cart, 1 item'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foodgo Guest'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add Cheeseburger to favorites'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your favorite burgers'), findsOneWidget);
+    expect(find.text('Cheeseburger'), findsOneWidget);
+    expect(find.text('Hamburger'), findsNothing);
+
+    await tester.tap(find.byTooltip('Remove Cheeseburger from favorites'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No favorites yet. Tap the heart on a burger to save it.'),
+      findsOneWidget,
+    );
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('details search opens another menu item', (tester) async {
+    _setLargeViewport(tester);
+    await _openFirstProduct(tester);
+
+    await tester.tap(find.byTooltip('Search products'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Veggie');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Veggie Burger'));
+    await tester.pumpAndSettle();
+    expect(find.text('Veggie Burger'), findsOneWidget);
+    expect(find.text('12 min'), findsOneWidget);
+    await _settleAnimationsAndFonts(tester);
   });
 
   testWidgets('splash timer navigates to the home route', (tester) async {

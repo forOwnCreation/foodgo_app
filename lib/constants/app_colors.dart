@@ -13,4 +13,6 @@ class AppColors {
   static const Color searchBackground = Color(0xFFF1F1F1);
   static const Color inactiveChip = Color(0xFFEFEFEF);
   static const Color ratingStar = Color(0xFFFFB800);
+  static const Color spiceMild = Color(0xFF31A66A);
+  static const Color darkButton = Color(0xFF181818);
 }

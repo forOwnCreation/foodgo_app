@@ -2,51 +2,24 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
+import '../data/food_menu.dart';
 import '../models/food_item.dart';
+import '../state/cart_controller.dart';
+import '../widgets/cart_sheet.dart';
 import '../widgets/category_selector.dart';
 import '../widgets/custom_bottom_nav.dart';
 import '../widgets/custom_search_bar.dart';
 import '../widgets/food_card.dart';
+import '../widgets/food_filter_sheet.dart';
+import '../widgets/profile_sheet.dart';
+import '../widgets/quick_add_sheet.dart';
+import 'product_details_screen.dart';
 
 class FoodgoHomeScreen extends StatefulWidget {
   const FoodgoHomeScreen({super.key});
 
   static const routeName = '/home';
-
-  static const menuItems = <FoodItem>[
-    FoodItem(
-      id: 'burger1',
-      title: 'Cheeseburger',
-      subtitle: "Wendy's Burger",
-      rating: 4.9,
-      category: 'Beef',
-      imageAsset: 'assets/images/burger1.png',
-    ),
-    FoodItem(
-      id: 'burger2',
-      title: 'Hamburger',
-      subtitle: 'Veggie Burger',
-      rating: 4.8,
-      category: 'Vegetarian',
-      imageAsset: 'assets/images/burger2.png',
-    ),
-    FoodItem(
-      id: 'burger3',
-      title: 'Hamburger',
-      subtitle: 'Chicken Burger',
-      rating: 4.6,
-      category: 'Chicken',
-      imageAsset: 'assets/images/burger3.png',
-    ),
-    FoodItem(
-      id: 'burger4',
-      title: 'Hamburger',
-      subtitle: 'Fried Chicken Burger',
-      rating: 4.5,
-      category: 'Chicken',
-      imageAsset: 'assets/images/burger4.png',
-    ),
-  ];
+  static const menuItems = FoodMenu.items;
 
   @override
   State<FoodgoHomeScreen> createState() => _FoodgoHomeScreenState();
@@ -56,6 +29,8 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
   bool _topRatedOnly = false;
+  bool _favoritesOnly = false;
+  double _maximumPrice = 20;
   int _selectedNavigationIndex = 0;
   final Set<String> _favoriteIds = {};
 
@@ -69,7 +44,14 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
           final matchesCategory =
               _selectedCategory == 'All' || item.category == _selectedCategory;
           final matchesRating = !_topRatedOnly || item.rating >= 4.8;
-          return matchesSearch && matchesCategory && matchesRating;
+          final matchesPrice = item.price <= _maximumPrice;
+          final matchesFavorite =
+              !_favoritesOnly || _favoriteIds.contains(item.id);
+          return matchesSearch &&
+              matchesCategory &&
+              matchesRating &&
+              matchesPrice &&
+              matchesFavorite;
         })
         .toList(growable: false);
   }
@@ -82,31 +64,79 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
     });
   }
 
-  void _showCartStatus() {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Your cart is empty.')));
+  Future<void> _showFilters() async {
+    final selection = await showModalBottomSheet<FoodFilterSelection>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => FoodFilterSheet(
+        initialTopRatedOnly: _topRatedOnly,
+        initialMaximumPrice: _maximumPrice,
+      ),
+    );
+    if (!mounted || selection == null) {
+      return;
+    }
+    setState(() {
+      _topRatedOnly = selection.topRatedOnly;
+      _maximumPrice = selection.maximumPrice;
+    });
+  }
+
+  void _openProfile() {
+    setState(() => _selectedNavigationIndex = 1);
+    ProfileSheet.show(context);
+  }
+
+  void _onNavigationSelected(int index) {
+    setState(() {
+      _selectedNavigationIndex = index;
+      if (index == 0) {
+        _favoritesOnly = false;
+      } else if (index == 3) {
+        _favoritesOnly = true;
+      }
+    });
+
+    switch (index) {
+      case 1:
+        ProfileSheet.show(context);
+      case 2:
+        CartSheet.show(context);
+      case 0:
+      case 3:
+        break;
+    }
+  }
+
+  void _openProduct(FoodItem item) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => ProductDetailsScreen(item: item),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final items = _visibleItems;
+    final cart = FoodgoCartScope.of(context);
+    final hasActiveFilters = _topRatedOnly || _maximumPrice < 20;
 
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
-        onPressed: _showCartStatus,
-        tooltip: 'Shopping cart',
+        onPressed: () => QuickAddSheet.show(context),
+        tooltip: 'Quick add burger',
         backgroundColor: AppColors.cardBackground,
         foregroundColor: AppColors.vibrantRed,
         elevation: 5,
-        child: const Icon(Icons.shopping_bag_outlined),
+        child: const Icon(Icons.add_rounded),
       ),
       bottomNavigationBar: CustomBottomNav(
         selectedIndex: _selectedNavigationIndex,
-        onSelected: (index) {
-          setState(() => _selectedNavigationIndex = index);
-        },
+        cartItemCount: cart.itemCount,
+        onSelected: _onNavigationSelected,
       ),
       body: SafeArea(
         bottom: false,
@@ -141,12 +171,17 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
                   ),
                   Semantics(
                     label: 'User profile',
-                    child: CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.inactiveChip,
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: AppColors.primaryText,
+                    button: true,
+                    child: InkWell(
+                      onTap: _openProfile,
+                      customBorder: const CircleBorder(),
+                      child: const CircleAvatar(
+                        radius: 24,
+                        backgroundColor: AppColors.inactiveChip,
+                        child: Icon(
+                          Icons.person_outline_rounded,
+                          color: AppColors.primaryText,
+                        ),
                       ),
                     ),
                   ),
@@ -159,10 +194,8 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
                 onQueryChanged: (query) {
                   setState(() => _searchQuery = query);
                 },
-                onFilterPressed: () {
-                  setState(() => _topRatedOnly = !_topRatedOnly);
-                },
-                filterActive: _topRatedOnly,
+                onFilterPressed: _showFilters,
+                filterActive: hasActiveFilters,
               ),
             ),
             const SizedBox(height: 14),
@@ -178,7 +211,11 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      _topRatedOnly ? 'Top rated burgers' : 'Popular burgers',
+                      _favoritesOnly
+                          ? 'Your favorite burgers'
+                          : _topRatedOnly
+                          ? 'Top rated burgers'
+                          : 'Popular burgers',
                       style: const TextStyle(
                         color: AppColors.primaryText,
                         fontSize: 19,
@@ -198,7 +235,10 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
             ),
             Expanded(
               child: items.isEmpty
-                  ? _EmptySearchResults(query: _searchQuery)
+                  ? _EmptySearchResults(
+                      query: _searchQuery,
+                      favoritesOnly: _favoritesOnly,
+                    )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                       gridDelegate:
@@ -217,6 +257,7 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
                           staggerIndex: index,
                           isFavorite: _favoriteIds.contains(item.id),
                           onFavoritePressed: () => _toggleFavorite(item.id),
+                          onPressed: () => _openProduct(item),
                         );
                       },
                     ),
@@ -229,26 +270,35 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
 }
 
 class _EmptySearchResults extends StatelessWidget {
-  const _EmptySearchResults({required this.query});
+  const _EmptySearchResults({required this.query, required this.favoritesOnly});
 
   final String query;
+  final bool favoritesOnly;
 
   @override
   Widget build(BuildContext context) {
+    final message = favoritesOnly
+        ? 'No favorites yet. Tap the heart on a burger to save it.'
+        : query.isEmpty
+        ? 'No burgers found'
+        : 'No results for "$query"';
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.search_off_rounded,
+            Icon(
+              favoritesOnly
+                  ? Icons.favorite_border_rounded
+                  : Icons.search_off_rounded,
               size: 44,
               color: AppColors.secondaryText,
             ),
             const SizedBox(height: 10),
             Text(
-              query.isEmpty ? 'No burgers found' : 'No results for "$query"',
+              message,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.primaryText,
