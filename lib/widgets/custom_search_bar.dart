@@ -43,7 +43,7 @@ class CustomSearchBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(6),
             child: IconButton(
-              tooltip: filterActive ? 'Show all ratings' : 'Show top rated',
+              tooltip: filterActive ? 'Edit filters' : 'Filter burgers',
               onPressed: onFilterPressed,
               style: IconButton.styleFrom(
                 backgroundColor: filterActive

@@ -8,7 +8,10 @@ class FoodItem {
     required this.subtitle,
     required this.rating,
     required this.category,
-    required this.imageAsset,
+    required this.imagePath,
+    required this.price,
+    required this.prepTime,
+    required this.description,
   });
 
   final String id;
@@ -16,5 +19,8 @@ class FoodItem {
   final String subtitle;
   final double rating;
   final String category;
-  final String imageAsset;
+  final String imagePath;
+  final double price;
+  final int prepTime;
+  final String description;
 }

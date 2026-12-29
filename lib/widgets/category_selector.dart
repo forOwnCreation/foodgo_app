@@ -9,7 +9,7 @@ class CategorySelector extends StatelessWidget {
     required this.onCategorySelected,
   });
 
-  static const categories = ['All', 'Beef', 'Chicken', 'Vegetarian'];
+  static const categories = ['All', 'Classic', 'Chicken', 'Vegetarian'];
 
   final String selectedCategory;
   final ValueChanged<String> onCategorySelected;

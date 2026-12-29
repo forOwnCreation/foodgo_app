@@ -12,12 +12,14 @@ class FoodCard extends StatefulWidget {
     required this.staggerIndex,
     required this.isFavorite,
     required this.onFavoritePressed,
+    required this.onPressed,
   });
 
   final FoodItem item;
   final int staggerIndex;
   final bool isFavorite;
   final VoidCallback onFavoritePressed;
+  final VoidCallback onPressed;
 
   @override
   State<FoodCard> createState() => _FoodCardState();
@@ -117,126 +119,136 @@ class _FoodCardState extends State<FoodCard>
   }
 
   Widget _buildCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: widget.onPressed,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
-                    child: Image.asset(
-                      widget.item.imageAsset,
-                      fit: BoxFit.contain,
-                      semanticLabel: widget.item.title,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Center(
-                          child: Icon(
-                            Icons.lunch_dining,
-                            color: AppColors.secondaryText,
-                            size: 52,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+                        child: Hero(
+                          tag: widget.item.imagePath,
+                          child: Image.asset(
+                            widget.item.imagePath,
+                            fit: BoxFit.contain,
+                            semanticLabel: widget.item.title,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Center(
+                                child: Icon(
+                                  Icons.lunch_dining,
+                                  color: AppColors.secondaryText,
+                                  size: 52,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton(
-                      tooltip: widget.isFavorite
-                          ? 'Remove ${widget.item.title} from favorites'
-                          : 'Add ${widget.item.title} to favorites',
-                      onPressed: _toggleFavorite,
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.cardBackground,
-                        foregroundColor: AppColors.vibrantRed,
-                        minimumSize: const Size(38, 38),
-                        padding: EdgeInsets.zero,
-                        shape: const CircleBorder(),
-                      ),
-                      icon: AnimatedScale(
-                        scale: _heartBouncing ? 1.28 : 1,
-                        duration: _reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
-                        curve: Curves.elasticOut,
-                        child: Icon(
-                          widget.isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          size: 21,
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.primaryText,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    widget.item.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.secondaryText,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: AppColors.ratingStar,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        widget.item.rating.toStringAsFixed(1),
-                        style: const TextStyle(
-                          color: AppColors.primaryText,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: IconButton(
+                          tooltip: widget.isFavorite
+                              ? 'Remove ${widget.item.title} from favorites'
+                              : 'Add ${widget.item.title} to favorites',
+                          onPressed: _toggleFavorite,
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.cardBackground,
+                            foregroundColor: AppColors.vibrantRed,
+                            minimumSize: const Size(38, 38),
+                            padding: EdgeInsets.zero,
+                            shape: const CircleBorder(),
+                          ),
+                          icon: AnimatedScale(
+                            scale: _heartBouncing ? 1.28 : 1,
+                            duration: _reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 180),
+                            curve: Curves.elasticOut,
+                            child: Icon(
+                              widget.isFavorite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 21,
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.primaryText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.item.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            color: AppColors.ratingStar,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            widget.item.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              color: AppColors.primaryText,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
