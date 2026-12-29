@@ -7,115 +7,260 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Foodgo',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        scaffoldBackgroundColor: FoodgoSplashScreen._surroundColor,
+        fontFamily: 'Lobster',
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const FoodgoSplashScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class FoodgoSplashScreen extends StatefulWidget {
+  const FoodgoSplashScreen({super.key});
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+  static const _surroundColor = Color(0xFF1D1D1D);
+  static const _pink = Color(0xFFFF8290);
+  static const _red = Color(0xFFF51535);
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<FoodgoSplashScreen> createState() => _FoodgoSplashScreenState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _FoodgoSplashScreenState extends State<FoodgoSplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entrance;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _logoScale;
+  late final Animation<Offset> _largeBurgerOffset;
+  late final Animation<Offset> _smallBurgerOffset;
+  late final Animation<double> _smallBurgerScale;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _entrance = AnimationController(
+      duration: const Duration(milliseconds: 1150),
+      vsync: this,
+    );
+    _logoOpacity = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.10, 0.58, curve: Curves.easeOut),
+    );
+    _logoScale = Tween<double>(begin: 0.86, end: 1).animate(
+      CurvedAnimation(
+        parent: _entrance,
+        curve: const Interval(0.10, 0.66, curve: Curves.easeOutBack),
+      ),
+    );
+    _largeBurgerOffset =
+        Tween<Offset>(begin: const Offset(0, 0.34), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _entrance,
+            curve: const Interval(0.24, 0.86, curve: Curves.easeOutCubic),
+          ),
+        );
+    _smallBurgerOffset =
+        Tween<Offset>(begin: const Offset(0, 0.42), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _entrance,
+            curve: const Interval(0.42, 1, curve: Curves.easeOutCubic),
+          ),
+        );
+    _smallBurgerScale = Tween<double>(begin: 0.9, end: 1).animate(
+      CurvedAnimation(
+        parent: _entrance,
+        curve: const Interval(0.42, 1, curve: Curves.easeOutBack),
+      ),
+    );
+    _entrance.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations && !_entrance.isCompleted) {
+      _entrance.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+      backgroundColor: FoodgoSplashScreen._surroundColor,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+          child: LayoutBuilder(
+            builder: (context, screenConstraints) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Splash screen',
+                    style: TextStyle(
+                      color: Color(0xFF858585),
+                      fontFamily: 'Roboto',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 430),
+                        child: SizedBox(
+                          width: screenConstraints.maxWidth,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(25),
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    FoodgoSplashScreen._pink,
+                                    FoodgoSplashScreen._red,
+                                  ],
+                                ),
+                              ),
+                              child: LayoutBuilder(
+                                builder: (context, panelConstraints) {
+                                  final width = panelConstraints.maxWidth;
+                                  final height = panelConstraints.maxHeight;
+
+                                  return AnimatedBuilder(
+                                    animation: _entrance,
+                                    builder: (context, child) {
+                                      final logoOpacity = reduceMotion
+                                          ? 1.0
+                                          : _logoOpacity.value;
+                                      final logoScale = reduceMotion
+                                          ? 1.0
+                                          : _logoScale.value;
+                                      final largeBurgerOffset = reduceMotion
+                                          ? Offset.zero
+                                          : _largeBurgerOffset.value;
+                                      final smallBurgerOffset = reduceMotion
+                                          ? Offset.zero
+                                          : _smallBurgerOffset.value;
+                                      final smallBurgerScale = reduceMotion
+                                          ? 1.0
+                                          : _smallBurgerScale.value;
+
+                                      return Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          Align(
+                                            alignment: const Alignment(
+                                              0,
+                                              -0.28,
+                                            ),
+                                            child: Opacity(
+                                              opacity: logoOpacity,
+                                              child: Transform.scale(
+                                                scale: logoScale,
+                                                child: const Text(
+                                                  'Foodgo',
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 42,
+                                                    height: 1.15,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            left: 0,
+                                            bottom: -1,
+                                            width: width * 0.46,
+                                            height: height * 0.28,
+                                            child: Transform.translate(
+                                              offset: Offset(
+                                                largeBurgerOffset.dx * width,
+                                                largeBurgerOffset.dy * height,
+                                              ),
+                                              child: const ExcludeSemantics(
+                                                child: Image(
+                                                  key: ValueKey('large-burger'),
+                                                  image: AssetImage(
+                                                    'assets/images/burger_stack.png',
+                                                  ),
+                                                  fit: BoxFit.contain,
+                                                  alignment:
+                                                      Alignment.bottomLeft,
+                                                  filterQuality:
+                                                      FilterQuality.high,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            left: width * 0.36,
+                                            bottom: -1,
+                                            width: width * 0.42,
+                                            height: height * 0.18,
+                                            child: Transform.translate(
+                                              offset: Offset(
+                                                smallBurgerOffset.dx * width,
+                                                smallBurgerOffset.dy * height,
+                                              ),
+                                              child: Transform.scale(
+                                                scale: smallBurgerScale,
+                                                alignment:
+                                                    Alignment.bottomCenter,
+                                                child: const ExcludeSemantics(
+                                                  child: Image(
+                                                    key: ValueKey(
+                                                      'small-burger',
+                                                    ),
+                                                    image: AssetImage(
+                                                      'assets/images/burger_classic.png',
+                                                    ),
+                                                    fit: BoxFit.contain,
+                                                    alignment:
+                                                        Alignment.bottomCenter,
+                                                    filterQuality:
+                                                        FilterQuality.high,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
