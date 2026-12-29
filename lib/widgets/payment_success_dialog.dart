@@ -1,4 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
@@ -12,9 +13,8 @@ class PaymentSuccessDialog extends StatelessWidget {
     BuildContext context, {
     required VoidCallback onGoBack,
   }) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return showGeneralDialog<void>(
-      context: context,
+    final reduceMotion = Get.mediaQuery.disableAnimations;
+    return Get.generalDialog<void>(
       barrierDismissible: false,
       barrierLabel: 'Payment successful',
       barrierColor: const Color(0x99000000),
@@ -107,7 +107,7 @@ class PaymentSuccessDialog extends StatelessWidget {
                 height: 46,
                 child: FilledButton(
                   onPressed: () {
-                    Navigator.of(context).pop();
+                    Get.back<void>();
                     onGoBack();
                   },
                   style: FilledButton.styleFrom(

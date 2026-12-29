@@ -1,93 +1,12 @@
-import 'dart:async';
-
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
-import '../models/support_message.dart';
+import '../controllers/support_controller.dart';
 import '../widgets/chat_message_bubble.dart';
 
-class SupportChatScreen extends StatefulWidget {
+class SupportChatScreen extends GetView<SupportController> {
   const SupportChatScreen({super.key});
-
-  @override
-  State<SupportChatScreen> createState() => _SupportChatScreenState();
-}
-
-class _SupportChatScreenState extends State<SupportChatScreen> {
-  final _textController = TextEditingController();
-  final _scrollController = ScrollController();
-  final _replyTimers = <Timer>{};
-  final List<SupportMessage> _messages = [
-    SupportMessage(
-      id: 0,
-      text: 'Hi, how can I help you?',
-      sentAt: DateTime.now(),
-      fromCustomer: false,
-    ),
-  ];
-  int _nextMessageId = 1;
-
-  @override
-  void dispose() {
-    for (final timer in _replyTimers) {
-      timer.cancel();
-    }
-    _replyTimers.clear();
-    _textController.dispose();
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _sendMessage() {
-    final text = _textController.text.trim();
-    if (text.isEmpty) {
-      return;
-    }
-    final customerMessage = SupportMessage(
-      id: _nextMessageId++,
-      text: text,
-      sentAt: DateTime.now(),
-      fromCustomer: true,
-    );
-    setState(() {
-      _messages.add(customerMessage);
-      _textController.clear();
-    });
-    _scrollToLatest();
-
-    late final Timer timer;
-    timer = Timer(const Duration(seconds: 1), () {
-      _replyTimers.remove(timer);
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _messages.add(
-          SupportMessage(
-            id: _nextMessageId++,
-            text:
-                'Thanks for your message. We will check that for you shortly.',
-            sentAt: DateTime.now(),
-            fromCustomer: false,
-          ),
-        );
-      });
-      _scrollToLatest();
-    });
-    _replyTimers.add(timer);
-  }
-
-  void _scrollToLatest() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +19,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: Get.back,
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text(
@@ -110,18 +29,14 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         actions: [
           IconButton(
             tooltip: 'Support information',
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
+            onPressed: () => Get.dialog<void>(
+              AlertDialog(
                 title: const Text('We are here to help'),
                 content: const Text(
                   'Send a message and our support team will get back to you.',
                 ),
                 actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('GOT IT'),
-                  ),
+                  TextButton(onPressed: Get.back, child: const Text('GOT IT')),
                 ],
               ),
             ),
@@ -133,14 +48,24 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              key: const ValueKey('support-message-list'),
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) => ChatMessageBubble(
-                key: ValueKey(_messages[index].id),
-                message: _messages[index],
+            child: Obx(
+              () => ListView.builder(
+                key: const ValueKey('support-message-list'),
+                controller: controller.scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                itemCount:
+                    controller.messages.length +
+                    (controller.isTyping.value ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index >= controller.messages.length) {
+                    return const _TypingIndicator();
+                  }
+                  final message = controller.messages[index];
+                  return ChatMessageBubble(
+                    key: ValueKey(message.id),
+                    message: message,
+                  );
+                },
               ),
             ),
           ),
@@ -155,14 +80,21 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.searchBackground,
                         borderRadius: BorderRadius.circular(26),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x10000000),
+                            blurRadius: 9,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
                       ),
                       child: TextField(
                         key: const ValueKey('support-message-input'),
-                        controller: _textController,
+                        controller: controller.textController,
                         textInputAction: TextInputAction.send,
                         minLines: 1,
                         maxLines: 4,
-                        onSubmitted: (_) => _sendMessage(),
+                        onSubmitted: (_) => controller.sendMessage(),
                         decoration: const InputDecoration(
                           hintText: 'Type here...',
                           border: InputBorder.none,
@@ -181,7 +113,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     child: IconButton(
                       key: const ValueKey('support-send-button'),
                       tooltip: 'Send message',
-                      onPressed: _sendMessage,
+                      onPressed: controller.sendMessage,
                       color: Colors.white,
                       icon: const Icon(Icons.send_rounded, size: 19),
                     ),
@@ -194,4 +126,78 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       ),
     );
   }
+}
+
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      children: [
+        const CircleAvatar(
+          radius: 16,
+          backgroundColor: Color(0xFF3A2D2D),
+          child: Icon(
+            Icons.support_agent_rounded,
+            size: 18,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F0F0),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(
+                3,
+                (index) => Opacity(
+                  opacity: 0.3 + ((_pulse.value + index * 0.16) % 1) * 0.7,
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: const BoxDecoration(
+                      color: AppColors.secondaryText,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

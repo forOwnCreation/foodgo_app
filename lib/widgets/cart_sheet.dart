@@ -1,143 +1,115 @@
 import 'dart:math' as math;
 
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
-import '../screens/payment_screen.dart';
 import '../state/cart_controller.dart';
 
-class CartSheet extends StatelessWidget {
-  const CartSheet({super.key});
-
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) => const CartSheet(),
-    );
-  }
-
+class CartScreen extends GetView<CartController> {
+  const CartScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final cart = FoodgoCartScope.of(context);
     final height = math.min(MediaQuery.sizeOf(context).height * 0.84, 700.0);
 
-    return SizedBox(
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD8D8D8),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Your Cart',
-                    style: GoogleFonts.poppins(
-                      color: AppColors.primaryText,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close cart',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            Expanded(
-              child: cart.items.isEmpty
-                  ? _EmptyCart(onExplore: () => Navigator.of(context).pop())
-                  : ListView.separated(
+    return Scaffold(
+      backgroundColor: AppColors.homeBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.homeBackground,
+        title: Text(
+          'Your Cart',
+          style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: Get.back,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        elevation: 0,
+      ),
+      body: Obx(() {
+        final items = controller.items;
+        if (items.isEmpty) {
+          return _EmptyCart(onExplore: () => Get.back<void>());
+        }
+        return SafeArea(
+          top: false,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ListView.separated(
                       padding: const EdgeInsets.only(top: 8, bottom: 12),
-                      itemCount: cart.items.length,
+                      itemCount: items.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 10),
                       itemBuilder: (context, index) => _CartItemCard(
-                        order: cart.items[index],
-                        onRemove: () => cart.removeOrderAt(index),
+                        order: items[index],
+                        onRemove: () => controller.removeOrderAt(index),
                         onQuantityChanged: (quantity) {
-                          cart.updateQuantity(index, quantity);
+                          controller.updateQuantity(index, quantity);
                         },
                         onQuantityLimitReached: (message) {
-                          ScaffoldMessenger.maybeOf(context)
-                            ?..hideCurrentSnackBar()
-                            ..showSnackBar(SnackBar(content: Text(message)));
+                          Get.snackbar(
+                            'Quantity limit',
+                            message,
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
                         },
-                      ),
-                    ),
-            ),
-            if (cart.items.isNotEmpty) ...[
-              const Divider(height: 16),
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Subtotal',
-                      style: TextStyle(
-                        color: AppColors.primaryText,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  Text(
-                    _formatPrice(cart.totalPrice),
-                    style: const TextStyle(
-                      color: AppColors.primaryText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  const Divider(height: 16),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Subtotal',
+                          style: TextStyle(
+                            color: AppColors.primaryText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _formatPrice(controller.totalPrice),
+                        style: const TextStyle(
+                          color: AppColors.primaryText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: () => Get.toNamed<void>('/payment'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.darkButton,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        'Proceed to Payment',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const PaymentScreen(),
-                    ),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.darkButton,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Proceed to Payment',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      }),
     );
   }
 }
