@@ -12,7 +12,7 @@ import '../widgets/custom_search_bar.dart';
 import '../widgets/food_card.dart';
 import '../widgets/food_filter_sheet.dart';
 import '../widgets/profile_sheet.dart';
-import '../widgets/quick_add_sheet.dart';
+import 'customize_burger_screen.dart';
 import 'product_details_screen.dart';
 
 class FoodgoHomeScreen extends StatefulWidget {
@@ -116,6 +116,14 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
     );
   }
 
+  void _openBurgerCustomizer() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => const CustomizeBurgerScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _visibleItems;
@@ -125,13 +133,29 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => QuickAddSheet.show(context),
-        tooltip: 'Quick add burger',
-        backgroundColor: AppColors.cardBackground,
-        foregroundColor: AppColors.vibrantRed,
-        elevation: 5,
-        child: const Icon(Icons.add_rounded),
+      floatingActionButton: Tooltip(
+        message: 'Customize your burger',
+        child: SizedBox(
+          width: 62,
+          height: 62,
+          child: Material(
+            color: AppColors.vibrantRed,
+            elevation: 7,
+            shadowColor: const Color(0x50000000),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _openBurgerCustomizer,
+              child: const Center(
+                child: Icon(
+                  Icons.add_rounded,
+                  color: Colors.white,
+                  size: 34,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: CustomBottomNav(
         selectedIndex: _selectedNavigationIndex,

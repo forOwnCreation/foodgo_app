@@ -48,6 +48,9 @@ class CartSheet extends StatelessWidget {
                           const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final order = cart.items[index];
+                        final addonNames = order.addons
+                            .map((addon) => addon.name)
+                            .join(', ');
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
@@ -57,8 +60,11 @@ class CartSheet extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            '${order.quantity} × ${_formatPrice(order.item.price)} · '
-                            '${order.spiceLabel} spice',
+                            '${order.quantity} × ${_formatPrice(order.unitPrice)} · '
+                            '${order.spiceLabel} spice'
+                            '${addonNames.isEmpty ? '' : ' · $addonNames'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,

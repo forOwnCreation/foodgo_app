@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:foodgo_app/data/addon_menu.dart';
 import 'package:foodgo_app/data/food_menu.dart';
 import 'package:foodgo_app/main.dart';
+import 'package:foodgo_app/models/addon_item.dart';
+import 'package:foodgo_app/screens/customize_burger_screen.dart';
 import 'package:foodgo_app/screens/home_screen.dart';
 import 'package:foodgo_app/screens/product_details_screen.dart';
 import 'package:foodgo_app/screens/splash_screen.dart';
@@ -81,10 +85,24 @@ void main() {
     final cart = FoodgoCartController();
     addTearDown(cart.dispose);
 
-    cart.addOrder(item: FoodMenu.items.first, quantity: 2, spiceLevel: 0.8);
+    cart.addOrder(
+      item: FoodMenu.items.first,
+      quantity: 2,
+      spiceLevel: 0.8,
+      addons: const [
+        AddonItem(
+          name: 'Tomato',
+          imagePath: 'assets/images/addons/tomato.png',
+          price: 0.75,
+          isSelected: true,
+        ),
+      ],
+    );
 
     expect(cart.itemCount, 2);
-    expect(cart.totalPrice, 17.98);
+    expect(cart.items.single.unitPrice, 9.74);
+    expect(cart.totalPrice, 19.48);
+    expect(cart.items.single.addons.single.name, 'Tomato');
     expect(cart.items.single.spiceLabel, 'Hot');
     expect(
       () => cart.addOrder(
@@ -97,6 +115,33 @@ void main() {
     cart.removeOrderAt(0);
     expect(cart.itemCount, 0);
     expect(cart.totalPrice, 0);
+  });
+
+  test('addon options stay meat-free and have bundled illustrations', () async {
+    final options = [...AddonMenu.toppings, ...AddonMenu.sides];
+    expect(AddonMenu.toppings.map((item) => item.name), [
+      'Tomato',
+      'Onions',
+      'Pickles',
+      'Cheese',
+      'Mushroom',
+    ]);
+    expect(AddonMenu.sides.map((item) => item.name), [
+      'Fries',
+      'Coleslaw',
+      'Salad',
+      'Onion Rings',
+    ]);
+    expect(
+      options.every((item) {
+        final name = item.name.toLowerCase();
+        return !name.contains('bacon') && !name.contains('beef');
+      }),
+      isTrue,
+    );
+    for (final item in options) {
+      await rootBundle.load(item.imagePath);
+    }
   });
 
   testWidgets('Foodgo opens on the splash with the supplied burger art', (
@@ -139,6 +184,84 @@ void main() {
       find.byTooltip('Remove Cheeseburger from favorites'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('customize route updates price and the existing shared cart', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await _settleAnimationsAndFonts(tester);
+
+    await tester.tap(find.byTooltip('Customize your burger'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CustomizeBurgerScreen), findsOneWidget);
+    expect(
+      find.text('Your Burger to Your Tastes. Ultimate Experience'),
+      findsOneWidget,
+    );
+    expect(find.text('\$8.99'), findsOneWidget);
+    expect(find.text('Bacon'), findsNothing);
+
+    await tester.tap(find.byTooltip('Add Tomato'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.text('\$9.74'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Add Fries'));
+    await tester.tap(find.byTooltip('Add Fries'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.text('\$12.23'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Increase quantity'));
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.text('\$24.46'), findsOneWidget);
+
+    await tester.tap(find.text('ORDER NOW'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Added to your order'), findsOneWidget);
+    expect(find.textContaining('Total: \$24.46'), findsOneWidget);
+    await tester.tap(find.text('CONTINUE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('Cart, 2 items'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cart, 2 items'));
+    await tester.pumpAndSettle();
+    expect(find.text('Build Your Burger'), findsOneWidget);
+    expect(find.textContaining('Tomato, Fries'), findsOneWidget);
+    expect(find.text('\$24.46'), findsNWidgets(2));
+    await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('custom burger portion control enforces 1 to 10', (tester) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await tester.pump();
+    await tester.tap(find.byTooltip('Customize your burger'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byTooltip('Decrease quantity'));
+    await tester.pump();
+    expect(find.text('Minimum order quantity is 1'), findsOneWidget);
+    for (var index = 0; index < 9; index++) {
+      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(find.text('10'), findsOneWidget);
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pump();
+    expect(find.text('Maximum 10 portions allowed per order'), findsOneWidget);
   });
 
   testWidgets('splash stages the wordmark and burger entrance', (tester) async {
@@ -313,19 +436,10 @@ void main() {
     await _settleAnimationsAndFonts(tester);
   });
 
-  testWidgets('profile, quick add, and favorites navigation work', (
-    tester,
-  ) async {
+  testWidgets('profile and favorites navigation work', (tester) async {
     _setLargeViewport(tester);
     await tester.pumpWidget(_homeApp());
     await _settleAnimationsAndFonts(tester);
-
-    await tester.tap(find.byTooltip('Quick add burger'));
-    await tester.pumpAndSettle();
-    expect(find.text('Quick add'), findsOneWidget);
-    await tester.tap(find.text('ADD TO CART · \$8.99'));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Cart, 1 item'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();

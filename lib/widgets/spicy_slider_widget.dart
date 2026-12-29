@@ -7,10 +7,12 @@ class SpicySliderWidget extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.title = 'Spicy level',
   });
 
   final double value;
   final ValueChanged<double> onChanged;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +33,10 @@ class SpicySliderWidget extends StatelessWidget {
               size: 19,
             ),
             const SizedBox(width: 6),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Spicy level',
-                style: TextStyle(
+                title,
+                style: const TextStyle(
                   color: AppColors.primaryText,
                   fontWeight: FontWeight.w600,
                 ),
