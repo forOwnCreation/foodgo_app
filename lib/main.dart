@@ -1,8 +1,17 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import 'screens/foodgo_splash_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString('assets/fonts/OFL-Lobster.txt');
+    yield LicenseEntryWithLineBreaks(['Lobster'], license);
+  });
   runApp(const FoodgoApp());
 }
 
@@ -16,10 +25,13 @@ class FoodgoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFF1D1D1D),
-        fontFamily: 'Lobster',
+        scaffoldBackgroundColor: Colors.white,
       ),
-      home: const FoodgoSplashScreen(),
+      initialRoute: SplashScreen.routeName,
+      routes: {
+        SplashScreen.routeName: (context) => const SplashScreen(),
+        FoodgoHomeScreen.routeName: (context) => const FoodgoHomeScreen(),
+      },
     );
   }
 }
