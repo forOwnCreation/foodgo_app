@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class FoodgoWordmark extends StatelessWidget {
   const FoodgoWordmark({super.key, required this.opacity, required this.scale});
@@ -9,7 +10,7 @@ class FoodgoWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: const Alignment(0, -0.28),
+      alignment: const Alignment(0, -0.18),
       child: FadeTransition(
         opacity: opacity,
         child: ScaleTransition(
@@ -19,10 +20,10 @@ class FoodgoWordmark extends StatelessWidget {
             child: Text(
               'Foodgo',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: GoogleFonts.lobster(
                 color: Colors.white,
-                fontFamily: 'Lobster',
-                fontSize: 42,
+                fontSize: 52,
+                fontWeight: FontWeight.w700,
                 height: 1.15,
               ),
             ),
