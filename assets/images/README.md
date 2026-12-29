@@ -1,13 +1,11 @@
-# Splash artwork sources
+# Foodgo image assets
 
-The supplied UI reference was used only as visual guidance. Neither burger
-image contains content extracted from the reference.
+All six Foodgo PNGs in this directory were supplied by the user and copied
+without modification. The splash uses `splash2.png` for the large triple-patty
+burger and `splash1.png` for the single vegetable burger; the home grid uses
+`burger1.png` through `burger4.png` in order. The assets are bundled locally
+and do not require runtime downloads.
 
-- [`burger_large.png`](https://images.unsplash.com/photo-1734774204115-941fb31c25c8?auto=format&fit=crop&w=960&q=90) — “Overload Patty Burger,” Snappr; locally composed as a three-patty cutout.
-- [`burger_small.png`](https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=960&q=90)
-
-Both source photographs are from Unsplash and used under the
-[Unsplash License](https://unsplash.com/license). The files were locally
-masked into transparent PNG cutouts for the app. The Lobster typeface is
-bundled locally and distributed under the Open Font License in
+The Lobster typeface is bundled locally and distributed under the Open Font
+License in
 [`../fonts/OFL-Lobster.txt`](../fonts/OFL-Lobster.txt).

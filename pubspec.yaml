@@ -59,10 +59,14 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Bundle splash art and Lobster so the launch screen works offline.
+  # Bundle all Foodgo artwork and Lobster so the app works offline.
   assets:
-    - assets/images/burger_large.png
-    - assets/images/burger_small.png
+    - assets/images/splash1.png
+    - assets/images/splash2.png
+    - assets/images/burger1.png
+    - assets/images/burger2.png
+    - assets/images/burger3.png
+    - assets/images/burger4.png
     - assets/fonts/Lobster-Regular.ttf
     - assets/fonts/OFL-Lobster.txt
 

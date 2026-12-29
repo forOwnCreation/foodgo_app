@@ -8,8 +8,8 @@ class SplashBurgersWidget extends StatelessWidget {
     required this.smallBurgerOffset,
     required this.smallBurgerOpacity,
     required this.smallBurgerScale,
-    this.largeBurgerAsset = 'assets/images/burger_large.png',
-    this.smallBurgerAsset = 'assets/images/burger_small.png',
+    this.largeBurgerAsset = 'assets/images/splash2.png',
+    this.smallBurgerAsset = 'assets/images/splash1.png',
   });
 
   final Animation<Offset> largeBurgerOffset;
@@ -61,7 +61,7 @@ class SplashBurgersWidget extends StatelessWidget {
                     scale: smallBurgerScale,
                     child: _BurgerAsset(
                       path: smallBurgerAsset,
-                      semanticLabel: 'Single-patty burger',
+                      semanticLabel: 'Single vegetable burger',
                     ),
                   ),
                 ),

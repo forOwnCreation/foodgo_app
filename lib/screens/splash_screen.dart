@@ -77,7 +77,23 @@ class _SplashScreenState extends State<SplashScreen>
 
     _navigationTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed(FoodgoHomeScreen.routeName);
+        final reduceMotion = MediaQuery.of(context).disableAnimations;
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder<void>(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const FoodgoHomeScreen(),
+            transitionDuration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 450),
+            reverseTransitionDuration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 450),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+          ),
+        );
       }
     });
   }
@@ -85,6 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Complete the splash entrance immediately when reduced motion is enabled.
     if (MediaQuery.of(context).disableAnimations && !_entrance.isCompleted) {
       _entrance.value = 1;
     }
