@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +13,7 @@ import '../models/food_item.dart';
 import '../state/cart_controller.dart';
 import '../widgets/addon_option_card.dart';
 import '../widgets/portion_counter_widget.dart';
+import '../widgets/realistic_burger_preview.dart';
 import '../widgets/spicy_slider_widget.dart';
 
 class CustomizeBurgerScreen extends StatefulWidget {
@@ -19,7 +24,8 @@ class CustomizeBurgerScreen extends StatefulWidget {
 }
 
 class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  late final AnimationController _entryController;
   late final AnimationController _floatController;
   late final Animation<double> _floatOffset;
   late final List<AddonItem> _toppings = List.of(AddonMenu.toppings);
@@ -44,11 +50,15 @@ class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
   @override
   void initState() {
     super.initState();
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
     _floatController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat(reverse: true);
-    _floatOffset = Tween<double>(begin: -6, end: 6).animate(
+    _floatOffset = Tween<double>(begin: -5, end: 5).animate(
       CurvedAnimation(parent: _floatController, curve: Curves.easeInOutSine),
     );
   }
@@ -58,6 +68,7 @@ class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
     super.didChangeDependencies();
     if (MediaQuery.of(context).disableAnimations && !_reduceMotion) {
       _reduceMotion = true;
+      _entryController.value = 1;
       _floatController.stop();
       _floatController.value = 0.5;
     }
@@ -65,11 +76,13 @@ class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
 
   @override
   void dispose() {
+    _entryController.dispose();
     _floatController.dispose();
     super.dispose();
   }
 
   void _toggleAddon({required bool topping, required String name}) {
+    unawaited(HapticFeedback.lightImpact());
     setState(() {
       final options = topping ? _toppings : _sides;
       final index = options.indexWhere((item) => item.name == name);
@@ -232,9 +245,21 @@ class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
             SizedBox(
               width: illustrationWidth,
               height: compositionHeight,
-              child: CustomBurgerIllustration(
-                floatOffset: _floatOffset,
-                reduceMotion: _reduceMotion,
+              child: FadeTransition(
+                opacity: _entryController,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.88, end: 1).animate(
+                    CurvedAnimation(
+                      parent: _entryController,
+                      curve: Curves.easeOutBack,
+                    ),
+                  ),
+                  child: RealisticBurgerPreview(
+                    ingredients: [..._toppings, ..._sides],
+                    floatOffset: _floatOffset,
+                    reduceMotion: _reduceMotion,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -332,11 +357,33 @@ class _CustomizeBurgerScreenState extends State<CustomizeBurgerScreen>
             separatorBuilder: (context, index) => const SizedBox(width: 16),
             itemBuilder: (context, index) {
               final item = items[index];
-              return AddonOptionCard(
-                key: ValueKey('${isTopping ? 'topping' : 'side'}-${item.name}'),
-                item: item,
-                onToggle: () =>
-                    _toggleAddon(topping: isTopping, name: item.name),
+              final entryIndex = (isTopping ? 0 : _toppings.length) + index;
+              final intervalStart = math.min(entryIndex * 0.055, 0.56);
+              final intervalEnd = math.min(intervalStart + 0.38, 1.0);
+              final entry = CurvedAnimation(
+                parent: _entryController,
+                curve: Interval(
+                  intervalStart,
+                  intervalEnd,
+                  curve: Curves.easeOutCubic,
+                ),
+              );
+              return FadeTransition(
+                opacity: entry,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.16),
+                    end: Offset.zero,
+                  ).animate(entry),
+                  child: AddonOptionCard(
+                    key: ValueKey(
+                      '${isTopping ? 'topping' : 'side'}-${item.name}',
+                    ),
+                    item: item,
+                    onToggle: () =>
+                        _toggleAddon(topping: isTopping, name: item.name),
+                  ),
+                ),
               );
             },
           ),

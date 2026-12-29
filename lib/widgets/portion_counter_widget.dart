@@ -46,15 +46,12 @@ class PortionCounterWidget extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
-          tooltip: 'Decrease quantity',
+        _SpringCounterButton(
+          label: 'Decrease quantity',
+          icon: Icons.remove_rounded,
+          backgroundColor: AppColors.inactiveChip,
+          foregroundColor: AppColors.primaryText,
           onPressed: _decrement,
-          style: IconButton.styleFrom(
-            foregroundColor: AppColors.primaryText,
-            backgroundColor: AppColors.inactiveChip,
-            minimumSize: const Size(40, 40),
-          ),
-          icon: const Icon(Icons.remove_rounded),
         ),
         SizedBox(
           width: 42,
@@ -72,17 +69,74 @@ class PortionCounterWidget extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
-          tooltip: 'Increase quantity',
+        _SpringCounterButton(
+          label: 'Increase quantity',
+          icon: Icons.add_rounded,
+          backgroundColor: AppColors.vibrantRed,
+          foregroundColor: Colors.white,
           onPressed: _increment,
-          style: IconButton.styleFrom(
-            foregroundColor: Colors.white,
-            backgroundColor: AppColors.vibrantRed,
-            minimumSize: const Size(40, 40),
-          ),
-          icon: const Icon(Icons.add_rounded),
         ),
       ],
+    );
+  }
+}
+
+class _SpringCounterButton extends StatefulWidget {
+  const _SpringCounterButton({
+    required this.label,
+    required this.icon,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final VoidCallback onPressed;
+
+  @override
+  State<_SpringCounterButton> createState() => _SpringCounterButtonState();
+}
+
+class _SpringCounterButtonState extends State<_SpringCounterButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: Tooltip(
+        message: widget.label,
+        child: AnimatedScale(
+          scale: _pressed ? 0.84 : 1,
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
+          child: Material(
+            color: widget.backgroundColor,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: widget.onPressed,
+              onHighlightChanged: (pressed) {
+                if (_pressed != pressed) {
+                  setState(() => _pressed = pressed);
+                }
+              },
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(widget.icon, color: widget.foregroundColor),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -24,9 +24,7 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(24),
-      ),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
       // The wide circular notch reserves space for the centered add button.
       child: BottomAppBar(
         height: 76,

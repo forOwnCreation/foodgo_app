@@ -76,6 +76,23 @@ class FoodgoCartController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateQuantity(int index, int quantity) {
+    if (index < 0 || index >= _items.length) {
+      return;
+    }
+    if (quantity < 1 || quantity > 10) {
+      throw RangeError.range(quantity, 1, 10, 'quantity');
+    }
+    final order = _items[index];
+    _items[index] = CartLineItem(
+      item: order.item,
+      quantity: quantity,
+      spiceLevel: order.spiceLevel,
+      addons: order.addons,
+    );
+    notifyListeners();
+  }
+
   void clear() {
     if (_items.isEmpty) {
       return;

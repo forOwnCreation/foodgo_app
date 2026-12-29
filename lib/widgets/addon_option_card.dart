@@ -15,22 +15,32 @@ class AddonOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Semantics(
       container: true,
       label:
           '${item.name}, \$${item.price.toStringAsFixed(2)}'
           '${item.isSelected ? ', selected' : ''}',
-      child: Container(
+      child: AnimatedContainer(
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
         width: 142,
         height: 174,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          boxShadow: const [
+          border: Border.all(
+            color: item.isSelected
+                ? AppColors.vibrantRed.withAlpha(150)
+                : Colors.transparent,
+            width: item.isSelected ? 1.5 : 1,
+          ),
+          boxShadow: [
             BoxShadow(
-              color: Color(0x1B000000),
-              blurRadius: 16,
-              offset: Offset(0, 7),
+              color: const Color(0x1B000000),
+              blurRadius: item.isSelected ? 19 : 16,
+              offset: const Offset(0, 7),
             ),
           ],
         ),
@@ -86,9 +96,17 @@ class AddonOptionCard extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         shape: const CircleBorder(),
                       ),
-                      icon: Icon(
-                        item.isSelected ? Icons.check_rounded : Icons.add,
-                        size: 20,
+                      icon: AnimatedSwitcher(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
+                        child: Icon(
+                          item.isSelected ? Icons.check_rounded : Icons.add,
+                          key: ValueKey(item.isSelected),
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
