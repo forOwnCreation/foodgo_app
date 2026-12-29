@@ -151,11 +151,17 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Foodgo',
-                          style: GoogleFonts.lobster(
-                            color: AppColors.primaryText,
-                            fontSize: 30,
+                        Hero(
+                          tag: 'app_logo',
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: Text(
+                              'Foodgo',
+                              style: GoogleFonts.lobster(
+                                color: AppColors.primaryText,
+                                fontSize: 30,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 3),

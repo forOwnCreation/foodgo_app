@@ -13,6 +13,10 @@ import 'package:foodgo_app/widgets/splash_burgers_widget.dart';
 
 Future<void> _settleAnimationsAndFonts(WidgetTester tester) async {
   await tester.pumpAndSettle();
+  await _waitForFonts(tester);
+}
+
+Future<void> _waitForFonts(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 100)),
   );
@@ -100,7 +104,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const FoodgoApp());
     await tester.pump(const Duration(milliseconds: 1500));
-    await _settleAnimationsAndFonts(tester);
+    await _waitForFonts(tester);
 
     expect(find.text('Foodgo'), findsOneWidget);
     expect(find.byType(SplashScreen), findsOneWidget);
@@ -133,6 +137,26 @@ void main() {
     await tester.pump();
     expect(
       find.byTooltip('Remove Cheeseburger from favorites'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('splash stages the wordmark and burger entrance', (tester) async {
+    await tester.pumpWidget(const FoodgoApp());
+    await tester.pump(const Duration(milliseconds: 800));
+
+    final wordmark = tester.widget<FoodgoWordmark>(find.byType(FoodgoWordmark));
+    final burgers = tester.widget<SplashBurgersWidget>(
+      find.byType(SplashBurgersWidget),
+    );
+    expect(wordmark.scale.value, greaterThan(0.5));
+    expect(wordmark.scale.value, lessThan(1.2));
+    expect(burgers.largeBurgerOffset.value.dy, lessThan(0.6));
+    expect(burgers.smallBurgerOffset.value.dy, lessThan(0.6));
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == 'app_logo',
+      ),
       findsOneWidget,
     );
   });
@@ -343,11 +367,21 @@ void main() {
 
   testWidgets('splash timer navigates to the home route', (tester) async {
     await tester.pumpWidget(const FoodgoApp());
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 3200));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(FoodgoHomeScreen), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(find.byType(FoodgoHomeScreen), findsOneWidget);
     expect(find.byType(SplashScreen), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == 'app_logo',
+      ),
+      findsOneWidget,
+    );
+    await _waitForFonts(tester);
   });
 
   testWidgets('splash entrance respects the reduced-motion setting', (
@@ -367,6 +401,34 @@ void main() {
 
     expect(find.text('Foodgo'), findsOneWidget);
     expect(find.byType(SplashBurgersWidget), findsOneWidget);
+  });
+
+  testWidgets('reduced motion still auto-navigates after the splash delay', (
+    tester,
+  ) async {
+    final cart = FoodgoCartController();
+    addTearDown(cart.dispose);
+    await tester.pumpWidget(
+      FoodgoCartScope(
+        controller: cart,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: const SplashScreen(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(SplashBurgersWidget), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 3200));
+    await tester.pumpAndSettle();
+    expect(find.byType(FoodgoHomeScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+    await _waitForFonts(tester);
   });
 
   testWidgets('missing burger assets display a fallback icon', (tester) async {
