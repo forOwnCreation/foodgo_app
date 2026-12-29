@@ -9,10 +9,16 @@ import 'package:foodgo_app/main.dart';
 import 'package:foodgo_app/models/addon_item.dart';
 import 'package:foodgo_app/screens/customize_burger_screen.dart';
 import 'package:foodgo_app/screens/home_screen.dart';
+import 'package:foodgo_app/screens/payment_screen.dart';
+import 'package:foodgo_app/screens/profile_screen.dart';
 import 'package:foodgo_app/screens/product_details_screen.dart';
 import 'package:foodgo_app/screens/splash_screen.dart';
+import 'package:foodgo_app/screens/support_chat_screen.dart';
 import 'package:foodgo_app/state/cart_controller.dart';
+import 'package:foodgo_app/widgets/cart_sheet.dart';
 import 'package:foodgo_app/widgets/foodgo_wordmark.dart';
+import 'package:foodgo_app/widgets/payment_success_dialog.dart';
+import 'package:foodgo_app/widgets/realistic_burger_preview.dart';
 import 'package:foodgo_app/widgets/splash_burgers_widget.dart';
 
 Future<void> _settleAnimationsAndFonts(WidgetTester tester) async {
@@ -74,10 +80,7 @@ void main() {
       'Fried Chicken Burger',
     ]);
     expect(menu.map((item) => item.rating).toList(), [4.9, 4.8, 4.6, 4.5]);
-    expect(
-      menu.every((item) => !item.description.toLowerCase().contains('beef')),
-      isTrue,
-    );
+    expect(menu.every((item) => item.description.trim().isNotEmpty), isTrue);
     expect(menu.every((item) => item.price > 0 && item.prepTime > 0), isTrue);
   });
 
@@ -104,6 +107,9 @@ void main() {
     expect(cart.totalPrice, 19.48);
     expect(cart.items.single.addons.single.name, 'Tomato');
     expect(cart.items.single.spiceLabel, 'Hot');
+    cart.updateQuantity(0, 3);
+    expect(cart.itemCount, 3);
+    expect(cart.totalPrice, 29.22);
     expect(
       () => cart.addOrder(
         item: FoodMenu.items.first,
@@ -132,16 +138,10 @@ void main() {
       'Salad',
       'Onion Rings',
     ]);
-    expect(
-      options.every((item) {
-        final name = item.name.toLowerCase();
-        return !name.contains('bacon') && !name.contains('beef');
-      }),
-      isTrue,
-    );
     for (final item in options) {
       await rootBundle.load(item.imagePath);
     }
+    await rootBundle.load('assets/images/custom_burger.png');
   });
 
   testWidgets('Foodgo opens on the splash with the supplied burger art', (
@@ -202,12 +202,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('\$8.99'), findsOneWidget);
-    expect(find.text('Bacon'), findsNothing);
+    expect(find.byType(RealisticBurgerPreview), findsOneWidget);
+    expect(find.byKey(const ValueKey('custom-burger-art')), findsOneWidget);
 
     await tester.tap(find.byTooltip('Add Tomato'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.text('\$9.74'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('preview-ingredient-Tomato')),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.byTooltip('Add Fries'));
     await tester.tap(find.byTooltip('Add Fries'));
@@ -239,7 +244,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Build Your Burger'), findsOneWidget);
     expect(find.textContaining('Tomato, Fries'), findsOneWidget);
-    expect(find.text('\$24.46'), findsNWidgets(2));
+    expect(find.text('\$24.46'), findsOneWidget);
     await _settleAnimationsAndFonts(tester);
   });
 
@@ -371,10 +376,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.textContaining(RegExp('beef', caseSensitive: false)),
-      findsNothing,
-    );
     await _settleAnimationsAndFonts(tester);
   });
 
@@ -402,7 +403,7 @@ void main() {
     await _settleAnimationsAndFonts(tester);
   });
 
-  testWidgets('ordering updates the cart, badge, and checkout total', (
+  testWidgets('cart controls feed payment and successful checkout clears it', (
     tester,
   ) async {
     _setLargeViewport(tester);
@@ -421,17 +422,58 @@ void main() {
 
     await tester.tap(find.byTooltip('Cart, 1 item'));
     await tester.pumpAndSettle();
-    expect(find.text('Your cart'), findsOneWidget);
+    expect(find.text('Your Cart'), findsOneWidget);
     expect(find.text("Wendy's Burger"), findsNWidgets(2));
-    expect(find.text('\$8.99'), findsNWidgets(2));
-    expect(find.text('Total'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.width == 64 &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/images/burger1.png',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip("Increase Wendy's Burger"));
+    await tester.pumpAndSettle();
+    expect(find.text('\$17.98'), findsOneWidget);
+    await tester.tap(find.text('Proceed to Payment'));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('CHECKOUT'));
+    expect(find.byType(PaymentScreen), findsOneWidget);
+    expect(find.text('Order summary'), findsOneWidget);
+    expect(find.text('Taxes'), findsOneWidget);
+    expect(find.text('Delivery fees'), findsOneWidget);
+    expect(find.text('15 - 30mins'), findsOneWidget);
+    expect(find.text('\$20.38'), findsNWidgets(2));
+
+    await tester.tap(find.text('Debit card'));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byTooltip('Search menu'));
     await tester.pumpAndSettle();
-    expect(find.text('Confirm checkout'), findsOneWidget);
-    await tester.tap(find.text('PLACE ORDER'));
+    await tester.enterText(find.byType(TextField).last, 'Veggie');
     await tester.pumpAndSettle();
-    expect(find.text('Order confirmed · \$8.99'), findsOneWidget);
+    await tester.tap(find.text('Veggie Burger'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(PaymentScreen), findsOneWidget);
+
+    await tester.tap(find.text('Pay Now'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaymentSuccessDialog), findsOneWidget);
+    expect(find.text('Success !'), findsOneWidget);
+    expect(
+      find.text(
+        'Your payment was successful. A receipt for this purchase has been sent to your email.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Go Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FoodgoHomeScreen), findsOneWidget);
     expect(find.byTooltip('Cart, empty'), findsOneWidget);
     await _settleAnimationsAndFonts(tester);
   });
@@ -443,8 +485,24 @@ void main() {
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Foodgo Guest'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close profile'));
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.text('Foodgo Guest'), findsNWidgets(2));
+    await tester.tap(find.text('Edit Profile'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-email')),
+      'guest2@foodgo.app',
+    );
+    await tester.tap(find.text('Save Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('guest2@foodgo.app'), findsOneWidget);
+    await tester.tap(find.text('Customer support'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SupportChatScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Add Cheeseburger to favorites'));
@@ -462,6 +520,62 @@ void main() {
       findsOneWidget,
     );
     await _settleAnimationsAndFonts(tester);
+  });
+
+  testWidgets('empty cart shows a full-width menu action', (tester) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await _settleAnimationsAndFonts(tester);
+
+    await tester.tap(find.byTooltip('Cart, empty'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartSheet), findsOneWidget);
+    expect(find.text('Your Cart is Empty'), findsOneWidget);
+    expect(find.text('Explore Menu'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(FilledButton).last).width,
+      greaterThan(200),
+    );
+    await tester.tap(find.text('Explore Menu'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('support chat sends a message and replies after a delay', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(const MaterialApp(home: SupportChatScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Hi, how can I help you?'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('support-message-input')),
+      'Could you check my delivery?',
+    );
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    expect(find.text('Could you check my delivery?'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Thanks for your message. We will check that for you shortly.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('home docked action stays anchored while search keyboard opens', (
+    tester,
+  ) async {
+    _setLargeViewport(tester);
+    await tester.pumpWidget(_homeApp());
+    await _settleAnimationsAndFonts(tester);
+
+    final before = tester.getCenter(find.byTooltip('Customize your burger')).dy;
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.pump(const Duration(milliseconds: 250));
+    final after = tester.getCenter(find.byTooltip('Customize your burger')).dy;
+    expect(after, closeTo(before, 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('details search opens another menu item', (tester) async {

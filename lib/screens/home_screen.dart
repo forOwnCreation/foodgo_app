@@ -11,9 +11,9 @@ import '../widgets/custom_bottom_nav.dart';
 import '../widgets/custom_search_bar.dart';
 import '../widgets/food_card.dart';
 import '../widgets/food_filter_sheet.dart';
-import '../widgets/profile_sheet.dart';
 import 'customize_burger_screen.dart';
 import 'product_details_screen.dart';
+import 'profile_screen.dart';
 
 class FoodgoHomeScreen extends StatefulWidget {
   const FoodgoHomeScreen({super.key});
@@ -82,12 +82,22 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
     });
   }
 
-  void _openProfile() {
+  void _openProfile() async {
     setState(() => _selectedNavigationIndex = 1);
-    ProfileSheet.show(context);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (context) => const ProfileScreen()),
+    );
+    if (mounted) {
+      setState(() => _selectedNavigationIndex = 0);
+    }
   }
 
   void _onNavigationSelected(int index) {
+    if (index == 1) {
+      _openProfile();
+      return;
+    }
+
     setState(() {
       _selectedNavigationIndex = index;
       if (index == 0) {
@@ -98,8 +108,6 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
     });
 
     switch (index) {
-      case 1:
-        ProfileSheet.show(context);
       case 2:
         CartSheet.show(context);
       case 0:
@@ -132,6 +140,7 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
+      resizeToAvoidBottomInset: false,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Tooltip(
         message: 'Customize your burger',
@@ -147,11 +156,7 @@ class _FoodgoHomeScreenState extends State<FoodgoHomeScreen> {
               customBorder: const CircleBorder(),
               onTap: _openBurgerCustomizer,
               child: const Center(
-                child: Icon(
-                  Icons.add_rounded,
-                  color: Colors.white,
-                  size: 34,
-                ),
+                child: Icon(Icons.add_rounded, color: Colors.white, size: 34),
               ),
             ),
           ),
